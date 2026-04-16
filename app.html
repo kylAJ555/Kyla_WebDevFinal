@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether | Emergent Life Simulator</title>
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --accent: #00f2ff;
+            --panel: rgba(20, 20, 25, 0.85);
+            --text: #e0e0e0;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #ui-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 280px;
+            background: var(--panel);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            user-select: none;
+        }
+
+        h1 {
+            margin: 0 0 15px 0;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent);
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .stats {
+            font-size: 0.7rem;
+            margin-top: 10px;
+            opacity: 0.5;
+            font-family: monospace;
+        }
+
+        button {
+            width: 100%;
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: var(--accent);
+            color: var(--bg);
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .instructions {
+            font-size: 0.75rem;
+            line-height: 1.4;
+            margin-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <a href="scratch.html" style="position:absolute; top:10px; right:10px; color:white;">
+        ← Back to Scratch Page
+    </a>
+
+    <div id="ui-panel">
+        <h1>Kylalalalala</h1>
+        <h5>Let Go and Discover</h5>
+        <p style="font-size:0.75rem; opacity:0.7;">
+            A custom interactive simulation exploring how simple rules create complex behavior.
+            Adjust the sliders and observe how patterns emerge.
+        </p>
+        <div class="control-group">
+            <label>Population Density</label>
+            <input type="range" id="count" min="50" max="800" value="400">
+        </div>
+
+        <div class="control-group">
+            <label>Interaction Radius</label>
+            <input type="range" id="radius" min="10" max="200" value="100">
+        </div>
+
+        <div class="control-group">
+            <label>Cohesion (Gravity)</label>
+            <input type="range" id="cohesion" min="0" max="100" value="30">
+        </div>
+
+        <div class="control-group">
+            <label>Agitation (Heat)</label>
+            <input type="range" id="agitation" min="0" max="100" value="20">
+        </div>
+
+        <button id="reset">Reset Simulation</button>
+        <button id="randomize">Randomize Rules</button>
+
+        <div class="stats" id="fps">FPS: 60</div>
+        
+        <div class="instructions">
+            <strong>Click & Drag</strong> to introduce a black hole force. <br>
+            Observe how patterns emerge from chaos.
+        </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const fpsDisplay = document.getElementById('fps');
+        
+        let width, height;
+        let particles = [];
+        let mouse = { x: -1000, y: -1000, active: false };
+
+        // Configuration
+        const config = {
+            count: 400,
+            radius: 100,
+            cohesion: 0.03,
+            agitation: 0.2,
+            colors: ['#00f2ff', '#7000ff', '#ff0070', '#00ff95']
+        };
+
+        class Particle {
+            constructor() {
+                this.init();
+            }
+
+            init() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 2;
+                this.radius = Math.random() * 2 + 1;
+                this.color = config.colors[Math.floor(Math.random() * config.colors.length)];
+            }
+
+            update() {
+                // Apply agitation (Brownian motion)
+                this.vx += (Math.random() - 0.5) * config.agitation;
+                this.vy += (Math.random() - 0.5) * config.agitation;
+
+                // Mouse Interaction
+                if (mouse.active) {
+                    const dx = mouse.x - this.x;
+                    const dy = mouse.y - this.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 300) {
+                        this.vx += dx / 500;
+                        this.vy += dy / 500;
+                    }
+                }
+
+                // Move
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Friction
+                this.vx *= 0.98;
+                this.vy *= 0.98;
+
+                // Wrap around screen
+                if (this.x < 0) this.x = width;
+                if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                if (this.y > height) this.y = 0;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        function setup() {
+            particles = [];
+            for (let i = 0; i < config.count; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function drawConnections() {
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p1 = particles[i];
+                    const p2 = particles[j];
+                    const dx = p1.x - p2.x;
+                    const dy = p1.y - p2.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < config.radius) {
+                        // Cohesion force: pull closer particles together
+                        const force = (config.radius - dist) / config.radius * config.cohesion;
+                        p1.vx -= dx * force / 10;
+                        p1.vy -= dy * force / 10;
+                        p2.vx += dx * force / 10;
+                        p2.vy += dy * force / 10;
+
+                        // Draw web
+                        ctx.strokeStyle = p1.color;
+                        ctx.globalAlpha = 1 - (dist / config.radius);
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(10, 10, 12, 0.15)'; // Trail effect
+            ctx.fillRect(0, 0, width, height);
+
+            drawConnections();
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // Controls
+        document.getElementById('count').addEventListener('input', (e) => {
+            config.count = e.target.value;
+            setup();
+        });
+
+        document.getElementById('radius').addEventListener('input', (e) => {
+            config.radius = e.target.value;
+        });
+
+        document.getElementById('cohesion').addEventListener('input', (e) => {
+            config.cohesion = e.target.value / 1000;
+        });
+
+        document.getElementById('agitation').addEventListener('input', (e) => {
+            config.agitation = e.target.value / 100;
+        });
+
+        document.getElementById('reset').onclick = setup;
+        
+        document.getElementById('randomize').onclick = () => {
+            document.getElementById('radius').value = Math.random() * 200;
+            document.getElementById('cohesion').value = Math.random() * 100;
+            document.getElementById('agitation').value = Math.random() * 100;
+            // Trigger events
+            document.getElementById('radius').dispatchEvent(new Event('input'));
+            document.getElementById('cohesion').dispatchEvent(new Event('input'));
+            document.getElementById('agitation').dispatchEvent(new Event('input'));
+        };
+
+        // Interaction
+        window.addEventListener('mousedown', (e) => { mouse.active = true; updateMouse(e); });
+        window.addEventListener('mousemove', updateMouse);
+        window.addEventListener('mouseup', () => { mouse.active = false; });
+        window.addEventListener('resize', resize);
+
+        function updateMouse(e) {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        }
+
+        // Init
+        resize();
+        setup();
+        animate();
+
+        // FPS Tracker
+        let lastCalledTime;
+        let fps;
+        function getFPS() {
+            if(!lastCalledTime) {
+                lastCalledTime = Date.now();
+                fps = 0;
+                return;
+            }
+            let delta = (Date.now() - lastCalledTime)/1000;
+            lastCalledTime = Date.now();
+            fps = Math.round(1/delta);
+            fpsDisplay.innerText = "FPS: " + fps;
+        }
+        setInterval(getFPS, 500);
+
+    </script>
+</body>
+</html>
