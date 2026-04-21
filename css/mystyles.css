@@ -1,21 +1,23 @@
 
 <!--scratchpage
 
-body
+html, body
 {
-    background-color: #e5bda6;
+    background-color: #f6c1ab;
     font-family:'Times New Roman', Times, serif;
     color: #975336;
-    margin: 60px;
+    margin: 0;
+    min-height: 100%;
 }
+
 
 h1
 {
-    color: #a35a38; 
+    color: #bc7858; 
 }
 
 nav a {
-    color: #aa4d26;
+    color: #8f3915;
 
 }
 
@@ -25,6 +27,7 @@ ol > li {
 
 p {
     text-indent: 15px;
+    color: #8f3915;
 }
 
 h5 {
@@ -33,16 +36,54 @@ h5 {
     font-weight: 100;}
 
     /* Header section */
-.header {
+.header h1 {
     text-align: center;
+    color: #a45a3c;
+    background-color: #c98f6d;
+    padding: 30px;
+    border-radius: 12px;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.header img {
+    display: block;
+    margin: 0 auto 10px auto;
+    border-radius: 8px;
 }
 
 /* About section */
 .about {
-    margin-bottom: 20px;
+    margin-bottom: 25px;
+    border-radius: 10px;
+    padding: 20 px; 
 }
 
 /* Albums section */
 .albums {
     margin-top: 20px;
+}
+
+nav {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+nav a {
+    margin: 0 10px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.giganticontainer {
+    max-width: 900px;
+    margin: 40px auto;   /* centers it + adds space around */
+    padding: 20px;
+}
+
+.tableau-wrapper {
+    max-width: 800px;
+    margin: 40px auto;
+    background-color: #edd2c2;
+    padding: 20px;
+    border-radius: 12px;
 }
